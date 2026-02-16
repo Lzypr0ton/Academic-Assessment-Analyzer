@@ -31,21 +31,48 @@ export default function Home() {
     }
   }, [toast]);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!instructor) {
       toast({ title: "Instructor name required", description: "Please enter your name.", variant: "destructive" });
       return;
     }
-    // In a real app, we would check for files here.
-    // if (!preFile || !postFile) ...
+    if (!preFile || !postFile) {
+      toast({ title: "Files required", description: "Please upload both pre-test and post-test files.", variant: "destructive" });
+      return;
+    }
     
     setIsAnalyzing(true);
     
-    // Simulate processing delay
-    setTimeout(() => {
+    try {
+      const formData = new FormData();
+      formData.append('preFile', preFile);
+      formData.append('postFile', postFile);
+      
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Analysis failed');
+      }
+
+      const analysis = await response.json();
+      
+      // Store the analysis results and instructor name
       localStorage.setItem('instructorName', instructor);
+      localStorage.setItem('analysisResults', JSON.stringify(analysis));
+      
       setLocation("/report");
-    }, 2000);
+    } catch (error: any) {
+      toast({
+        title: "Analysis failed",
+        description: error.message,
+        variant: "destructive"
+      });
+      setIsAnalyzing(false);
+    }
   };
 
   return (
