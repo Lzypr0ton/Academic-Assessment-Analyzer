@@ -6,12 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [instructor, setInstructor] = useState("");
+  const [trainer, setTrainer] = useState("");
+  const [department, setDepartment] = useState("");
+  const [subject, setSubject] = useState("");
+  const [reportDate, setReportDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [trainingTime, setTrainingTime] = useState("");
+  const [topicMapping, setTopicMapping] = useState("");
   const [preFile, setPreFile] = useState<File | null>(null);
   const [postFile, setPostFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -32,8 +40,24 @@ export default function Home() {
   }, [toast]);
 
   const handleGenerate = async () => {
-    if (!instructor) {
-      toast({ title: "Instructor name required", description: "Please enter your name.", variant: "destructive" });
+    if (!trainer) {
+      toast({ title: "Trainer name required", description: "Please enter your name.", variant: "destructive" });
+      return;
+    }
+    if (!department) {
+      toast({ title: "Department required", description: "Please enter department.", variant: "destructive" });
+      return;
+    }
+    if (!subject) {
+      toast({ title: "Subject required", description: "Please enter the test subject.", variant: "destructive" });
+      return;
+    }
+    if (!trainingTime) {
+      toast({
+        title: "Training time required",
+        description: "Please enter training time.",
+        variant: "destructive",
+      });
       return;
     }
     if (!preFile || !postFile) {
@@ -47,6 +71,7 @@ export default function Home() {
       const formData = new FormData();
       formData.append('preFile', preFile);
       formData.append('postFile', postFile);
+      formData.append('topicMapping', topicMapping);
       
       const response = await fetch('/api/analyze', {
         method: 'POST',
@@ -61,7 +86,12 @@ export default function Home() {
       const analysis = await response.json();
       
       // Store the analysis results and instructor name
-      localStorage.setItem('instructorName', instructor);
+      localStorage.setItem('trainerName', trainer);
+      localStorage.setItem('departmentName', department);
+      localStorage.setItem('subjectName', subject);
+      localStorage.setItem('reportDate', reportDate);
+      localStorage.setItem('trainingTime', trainingTime);
+      localStorage.setItem('topicMapping', topicMapping);
       localStorage.setItem('analysisResults', JSON.stringify(analysis));
       
       setLocation("/report");
@@ -110,14 +140,74 @@ export default function Home() {
             <div className="space-y-8">
               
               <div className="space-y-2">
-                <Label htmlFor="instructor" className="text-base font-semibold">Instructor Name</Label>
+                <Label htmlFor="trainer" className="text-base font-semibold">Trainer Name</Label>
                 <Input 
-                  id="instructor" 
+                  id="trainer" 
                   placeholder="e.g. Dr. Sarah Connor" 
                   className="h-12 text-lg"
-                  value={instructor}
-                  onChange={(e) => setInstructor(e.target.value)}
+                  value={trainer}
+                  onChange={(e) => setTrainer(e.target.value)}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="department" className="text-base font-semibold">Department</Label>
+                <Input
+                  id="department"
+                  placeholder="e.g. Computer Science"
+                  className="h-12 text-lg"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="reportDate" className="text-base font-semibold">Report Date</Label>
+                <Input
+                  id="reportDate"
+                  type="date"
+                  className="h-12 text-lg"
+                  value={reportDate}
+                  onChange={(e) => setReportDate(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="subject" className="text-base font-semibold">Subject</Label>
+                <Input
+                  id="subject"
+                  placeholder="e.g. Mathematics"
+                  className="h-12 text-lg"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="trainingTime" className="text-base font-semibold">Training Time</Label>
+                <Input
+                  id="trainingTime"
+                  placeholder="e.g. 10:00 AM - 12:00 PM"
+                  className="h-12 text-lg"
+                  value={trainingTime}
+                  onChange={(e) => setTrainingTime(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="topicMapping" className="text-base font-semibold">
+                  Question-Topic Mapping (Optional)
+                </Label>
+                <Textarea
+                  id="topicMapping"
+                  placeholder={"Q1: Introduction\nQ2: Core Concepts\nQ3: Advanced Topic"}
+                  className="min-h-[120px] text-sm"
+                  value={topicMapping}
+                  onChange={(e) => setTopicMapping(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  One line per mapping. Example: <span className="font-medium">Q1: Algebra</span>
+                </p>
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
